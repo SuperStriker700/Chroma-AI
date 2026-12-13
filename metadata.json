@@ -1,0 +1,8 @@
+{
+  "name": "Chroma AI",
+  "description": "Orbital space intelligence exploring Earth in the cosmos, star identification, and celestial telemetry with intelligent domain boundary enforcement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
