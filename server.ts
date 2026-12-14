@@ -426,7 +426,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
         statusCode: 403,
         errorCode: 'Error 403',
         forbiddenMessage:
-          'Error 403: Forbidden - Out of Earth and Space Scope. Chroma AI is exclusively dedicated to space, Earth, and stellar identification. Diverting you to Google.',
+          'Error 403: Forbidden - Out of Earth and Space Scope. Chroma AI is exclusively dedicated to space, Earth, and stellar identification. To answer your question, we will set up a Google link. Diverting you to Google.',
         googleSearchUrl: `https://www.google.com/search?q=${encoded}`,
       });
     }
