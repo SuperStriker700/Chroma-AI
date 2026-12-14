@@ -65,7 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={() => onNavigateSection?.('space-chatbot-section')}
           className="hover:text-cyan-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1"
         >
-          Space AI Chat
+          Chroma AI Chat
         </button>
       </nav>
 

@@ -210,7 +210,7 @@ export const EarthInSpace: React.FC<EarthInSpaceProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-lg transition-colors cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Ask Space AI About This Vantage</span>
+                <span>Ask Chroma AI About This Vantage</span>
               </button>
             </div>
           </div>

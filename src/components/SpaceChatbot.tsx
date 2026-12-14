@@ -103,7 +103,7 @@ export const SpaceChatbot: React.FC<SpaceChatbotProps> = ({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Hi! I’m **Space**, your astrophysics and Earth-science AI guide. Ask me anything about **Earth in space**, planets, stars, or black holes—or tap the camera and upload buttons below to snap or upload a night-sky photo and identify what you see!\n\nIf you ask about something outside Earth and space, I’ll respond with Error 403 and link you directly to Google.',
+      text: 'Hi! I’m **Chroma AI**, your astrophysics and Earth-science AI guide. Ask me anything about **Earth in space**, planets, stars, or black holes—or tap the camera and upload buttons below to snap or upload a night-sky photo and identify what you see!\n\nIf you ask about something outside Earth and space, I’ll respond with Error 403 and link you directly to Google.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       suggestedQueries: [
         'Give me a complete astronomical breakdown of Polaris (North Star)',
@@ -460,7 +460,7 @@ export const SpaceChatbot: React.FC<SpaceChatbotProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-bold text-white truncate">
-              Space AI Chat
+              Chroma AI Chat
             </h2>
             <p className="text-xs text-slate-400 truncate">
               Earth in space &amp; photo star identification · Automatic phone &amp; laptop camera

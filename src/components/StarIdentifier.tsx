@@ -133,7 +133,7 @@ export const StarIdentifier: React.FC<StarIdentifierProps> = ({
         </h2>
         <p className="text-slate-300 max-w-2xl text-sm leading-relaxed">
           Search Earth’s night sky catalog or upload an astrophotography capture.
-          Space AI identifies spectral classes, light-year distances, and orbital
+          Chroma AI identifies spectral classes, light-year distances, and orbital
           viewing geometry. Non-celestial inputs trigger an immediate Error 403
           Google diversion.
         </p>

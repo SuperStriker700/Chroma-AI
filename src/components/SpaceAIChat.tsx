@@ -133,7 +133,7 @@ export const SpaceAIChat: React.FC<SpaceAIChatProps> = ({
           </div>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>Space AI Intelligence</span>
+              <span>Chroma AI Intelligence</span>
               <span className="text-xs font-mono font-normal text-cyan-400">
                 [EARTH &amp; SPACE EXCLUSIVE]
               </span>

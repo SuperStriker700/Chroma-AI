@@ -125,7 +125,7 @@ export const StartingPortalPage: React.FC<StartingPortalPageProps> = ({
 
             <div className="space-y-1.5">
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white group-hover:text-lime-300 transition-colors">
-                Space AI
+                Chroma AI
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
                 Earth in space, interactive star maps, and celestial star identification.

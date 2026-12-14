@@ -5,7 +5,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="375300a9-b611-4b4e-aef9-7369fa8e4bf4" name="Changes" comment="Initial commit">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/EarthInSpace.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/EarthInSpace.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/EarthSpaceSection.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/EarthSpaceSection.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/SpaceAIChat.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/SpaceAIChat.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/SpaceChatbot.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/SpaceChatbot.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/StarIdentifier.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/StarIdentifier.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/StartingPortalPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/StartingPortalPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/TopBar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/TopBar.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -30,7 +39,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
+    "git-widget-placeholder": "main",
     "last_opened_file_path": "C:/Users/Lenovo/OneDrive/Desktop/Space website/space website 0.5",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -39,7 +48,7 @@
     "nodejs_package_manager_path": "npm",
     "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
     "settings.editor.selected.configurable": "vcs.Git",
-    "ts.external.directory.path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\space website no. 2\\node_modules\\@typescript\\typescript-win32-x64\\lib"
+    "ts.external.directory.path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\Space website\\space website 0.5\\node_modules\\@typescript\\typescript-win32-x64\\lib"
   }
 }]]></component>
   <component name="SharedIndexes">

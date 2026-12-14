@@ -134,7 +134,7 @@ export default function App() {
             <footer className="border-t border-slate-800/80 bg-[#030508] py-8 px-6 mt-14 text-xs text-slate-400">
               <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-white">Space AI</span>
+                  <span className="font-bold text-white">Chroma AI</span>
                   <span aria-hidden="true">·</span>
                   <span>Earth &amp; Space Intelligence</span>
                 </div>

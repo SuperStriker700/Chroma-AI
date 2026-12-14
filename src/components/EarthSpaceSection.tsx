@@ -237,7 +237,7 @@ export const EarthSpaceSection: React.FC<EarthSpaceSectionProps> = ({
             <p className="text-xs text-slate-300 leading-relaxed">
               Viewed from space, Earth reveals its true identity as an oasis in the
               celestial void. Click any image to view full-screen or download, and
-              ask Space AI below about Earth from orbit, the Moon, or deep space.
+              ask Chroma AI below about Earth from orbit, the Moon, or deep space.
             </p>
           </div>
         </div>
