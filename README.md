@@ -32,3 +32,5 @@ Posted by: Rachit
 ## Found a bug?
 
 Report it to Rachit at ***reach.rachit16@gmail.com***. We would *love* to hear from you!
+
+The Team
