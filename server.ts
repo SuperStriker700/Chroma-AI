@@ -7,8 +7,8 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   generateDetailedSpaceReply,
   identifyStarFromOpticalMetrics,
-} from './server/spaceEngine.ts';
-import type { OpticalMetrics } from './server/spaceEngine.ts';
+} from './server/spaceEngine';
+import type { OpticalMetrics } from './server/spaceEngine';
 
 dotenv.config();
 
@@ -18,7 +18,6 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-// Generous body limit for high-resolution camera/photo uploads from phones & laptops
 app.use(express.json({ limit: '30mb' }));
 
 function hasValidGeminiKey(): boolean {
@@ -26,47 +25,19 @@ function hasValidGeminiKey(): boolean {
   return Boolean(key && key !== 'MY_GEMINI_API_KEY');
 }
 
-// Initialize Google GenAI client server-side only when a valid API key is present
 const ai = hasValidGeminiKey()
   ? new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: process.env.GEMINI_API_KEY!.trim(),
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
+          'User-Agent': 'chroma-ai-server',
         },
       },
     })
   : null;
 
-// Tracks whether remote Gemini endpoint is reachable & authorized (avoids multi-second hangs)
-let geminiHealthy: boolean | null = ai ? null : false;
-
-const FAST_TEXT_MODEL = 'gemini-3.1-flash-lite';
+const FAST_TEXT_MODEL = 'gemini-4-hydrogen';
 const VISION_MODEL = 'gemini-4-hydrogen';
-
-async function probeGeminiAvailability() {
-  if (!ai) {
-    geminiHealthy = false;
-    return;
-  }
-  try {
-    await Promise.race([
-      ai.models.generateContent({
-        model: FAST_TEXT_MODEL,
-        contents: 'STATUS: 200',
-        config: { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } },
-      }),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini probe timeout')), 1200)
-      ),
-    ]);
-    geminiHealthy = true;
-  } catch {
-    geminiHealthy = false;
-  }
-}
-
-void probeGeminiAvailability();
 
 const SPACE_STREAM_SYSTEM_INSTRUCTION = `Role & Persona:
 Act as "Chroma," an engaging, accurate, and student-friendly astrophysics and Earth-science AI guide. Keep explanations clear, vivid, and exciting for school students without sacrificing scientific accuracy.
@@ -90,7 +61,6 @@ Rules for STATUS: 200:
 - After "STATUS: 200" and a blank line, write a crisp, well-structured, accurate answer as Space.
 - For Star queries/photos: include Constellation, Distance (ly), Apparent/Absolute Magnitude, Spectral Class, Surface Temp (K), Mass/Radius/Luminosity vs. Sun, RA/Dec, and How to Spot It From Earth.`;
 
-// Reference catalog for enriching verified star facts
 const VERIFIED_STAR_REFERENCE: Record<string, string> = {
   sirius: 'Sirius (Alpha Canis Majoris): Binary system (Sirius A + white dwarf Sirius B). Distance 8.60 ly (2.64 pc). Apparent mag -1.46 (brightest star in Earth sky), Absolute mag +1.42. Spectral A1V + DA2. Temp 9,940 K (A) / 25,200 K (B). Mass 2.06 M☉, Radius 1.71 R☉, Luminosity 25.4 L☉. RA 06h 45m 08.9s, Dec -16° 42′ 58″.',
   polaris: 'Polaris (Alpha Ursae Minoris): Triple star system (Aa supergiant + Ab + B). Distance ~433 ly (133 pc). Apparent mag 1.98 (Cepheid variable). Spectral F7Ib. Temp ~6,015 K. Mass 5.4 M☉, Radius ~37.5 R☉, Luminosity ~1,260 L☉. RA 02h 31m 49.1s, Dec +89° 15′ 51″. Current Northern Pole Star within 0.7° of North Celestial Pole.',
@@ -161,6 +131,22 @@ function formatDossierAsMarkdown(dossier: Record<string, any>): string {
     .join('\n');
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timeout after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 async function streamTextChunks(
   sendEvent: (payload: Record<string, unknown>) => void,
   fullText: string,
@@ -205,21 +191,28 @@ function resolveLocalChatFallback(
   return generateDetailedSpaceReply(trimmed);
 }
 
-// 1. High-Speed SSE Streaming Chat Endpoint (supports text, multi-turn history, and attached photos)
+// 1. High-Speed SSE Streaming Chat Endpoint
 app.post('/api/chat/stream', async (req: Request, res: Response) => {
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders?.();
 
+  let clientClosed = false;
+  req.on('close', () => {
+    clientClosed = true;
+  });
+
   const sendEvent = (payload: Record<string, unknown>) => {
-    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    if (!clientClosed && !res.writableEnded) {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    }
   };
 
   let statusResolved: 'pending' | '200' | '403' = 'pending';
 
   try {
-    const { message, imageBase64, mimeType, history, imageMetrics } = req.body;
+    const { message, imageBase64, mimeType, history, imageMetrics } = req.body ?? {};
     const trimmed = typeof message === 'string' ? message.trim() : '';
 
     if (!trimmed && !imageBase64) {
@@ -230,7 +223,6 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
     const searchQueryText = trimmed || 'astronomy night sky star identification';
     const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(searchQueryText)}`;
 
-    // Fast-path out-of-domain guard (instantaneous 403 when clearly non-space without an image)
     if (!imageBase64 && trimmed && checkOutOfDomain(trimmed)) {
       sendEvent({
         type: 'forbidden',
@@ -243,8 +235,7 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       return res.end();
     }
 
-    // Immediate sub-20ms response when Gemini key is missing or known unavailable in runtime
-    if (!ai || geminiHealthy !== true) {
+    if (!ai) {
       const localResult = resolveLocalChatFallback(trimmed, imageBase64, imageMetrics);
       if (localResult.isForbidden) {
         sendEvent({
@@ -264,7 +255,6 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       return res.end();
     }
 
-    // Build contents including concise recent conversation history for context
     const contents: any[] = [];
     if (Array.isArray(history)) {
       const recent = history.slice(-4);
@@ -284,7 +274,7 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       currentParts.push({
         inlineData: {
           mimeType: mimeType || 'image/jpeg',
-          data: (imageBase64 as string).replace(/^data:image\/\w+;base64,/, ''),
+          data: (imageBase64 as string).replace(/^data:image\/[\w.+-]+;base64,/, ''),
         },
       });
     }
@@ -297,26 +287,26 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
     currentParts.push({ text: userPrompt });
     contents.push({ role: 'user', parts: currentParts });
 
-    const stream = await Promise.race([
+    const stream = await withTimeout(
       ai.models.generateContentStream({
         model: hasImage ? VISION_MODEL : FAST_TEXT_MODEL,
         contents,
         config: {
           systemInstruction: SPACE_STREAM_SYSTEM_INSTRUCTION,
           thinkingConfig: {
-            thinkingLevel: hasImage ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+            thinkingLevel: ThinkingLevel.LOW,
           },
         },
       }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini stream connect timeout')), 2800)
-      ),
-    ]);
+      15000,
+      'Gemini stream'
+    );
 
     let buffer = '';
     let forbiddenBody = '';
 
     for await (const chunk of stream) {
+      if (clientClosed) break;
       const chunkText = chunk.text || '';
       if (!chunkText) continue;
 
@@ -347,6 +337,8 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       }
     }
 
+    if (clientClosed) return res.end();
+
     if (statusResolved === 'pending') {
       if (buffer.includes('STATUS: 403')) {
         statusResolved = '403';
@@ -375,9 +367,12 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
 
     return res.end();
   } catch (err: any) {
-    geminiHealthy = false;
     console.error('Error in /api/chat/stream, falling back to local spaceEngine:', err?.message || err);
+    if (clientClosed) return res.end();
+
     const trimmed = typeof req.body?.message === 'string' ? req.body.message.trim() : 'space astronomy';
+    const searchQueryText = trimmed || 'astronomy night sky star identification';
+    const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(searchQueryText)}`;
 
     if (statusResolved === 'pending') {
       const localResult = resolveLocalChatFallback(
@@ -403,15 +398,15 @@ app.post('/api/chat/stream', async (req: Request, res: Response) => {
       return res.end();
     }
 
-    sendEvent({ type: 'done', statusCode: 200 });
+    sendEvent({ type: 'done', statusCode: 200, googleSearchUrl });
     return res.end();
   }
 });
 
-// 2. Non-streaming JSON Chat Endpoint (kept for compatibility)
+// 2. Non-streaming JSON Chat Endpoint
 app.post('/api/chat', async (req: Request, res: Response) => {
   try {
-    const { message, imageBase64, mimeType, imageMetrics } = req.body;
+    const { message, imageBase64, mimeType, imageMetrics } = req.body ?? {};
     const trimmed = typeof message === 'string' ? message.trim() : '';
 
     if (!trimmed && !imageBase64) {
@@ -431,7 +426,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       });
     }
 
-    if (!ai || geminiHealthy !== true) {
+    if (!ai) {
       return res.json(resolveLocalChatFallback(trimmed, imageBase64, imageMetrics));
     }
 
@@ -441,27 +436,28 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       parts.push({
         inlineData: {
           mimeType: mimeType || 'image/jpeg',
-          data: (imageBase64 as string).replace(/^data:image\/\w+;base64,/, ''),
+          data: (imageBase64 as string).replace(/^data:image\/[\w.+-]+;base64,/, ''),
         },
       });
     }
-    parts.push({ text: `${trimmed || 'Identify the celestial objects in this photo.'}${buildReferenceHint(trimmed)}` });
+    parts.push({
+      text: `${trimmed || 'Identify the celestial objects in this photo.'}${buildReferenceHint(trimmed)}`,
+    });
 
-    const response = await Promise.race([
+    const response = await withTimeout(
       ai.models.generateContent({
         model: hasImage ? VISION_MODEL : FAST_TEXT_MODEL,
         contents: { parts },
         config: {
           systemInstruction: SPACE_STREAM_SYSTEM_INSTRUCTION,
           thinkingConfig: {
-            thinkingLevel: hasImage ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+            thinkingLevel: ThinkingLevel.LOW,
           },
         },
       }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini chat timeout')), 3000)
-      ),
-    ]);
+      15000,
+      'Gemini chat'
+    );
 
     const raw = (response.text || '').trim();
     if (raw.startsWith('STATUS: 403')) {
@@ -492,7 +488,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 // 3. Dedicated Fast & Detailed Photo Star Identification Endpoint
 app.post('/api/identify-star', async (req: Request, res: Response) => {
   try {
-    const { imageBase64, mimeType, note, imageMetrics } = req.body;
+    const { imageBase64, mimeType, note, imageMetrics } = req.body ?? {};
 
     if (!imageBase64 || typeof imageBase64 !== 'string') {
       return res.status(400).json({
@@ -504,7 +500,7 @@ app.post('/api/identify-star', async (req: Request, res: Response) => {
       });
     }
 
-    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const cleanBase64 = imageBase64.replace(/^data:image\/[\w.+-]+;base64,/, '');
 
     if (note && checkOutOfDomain(note)) {
       return res.json({
@@ -517,7 +513,7 @@ app.post('/api/identify-star', async (req: Request, res: Response) => {
       });
     }
 
-    if (!ai || geminiHealthy !== true) {
+    if (!ai) {
       return res.json(identifyStarFromOpticalMetrics(imageMetrics, note));
     }
 
@@ -538,7 +534,7 @@ Set "isForbidden": false, "statusCode": 200, and return a deeply detailed scient
 - scientificSummary (comprehensive, multi-paragraph astrophysics profile covering stellar evolution, companion stars if any, and cosmic significance)
 - earthComparison (how it compares in size/luminosity to our Sun and how it appears from Earth).`;
 
-    const response = await Promise.race([
+    const response = await withTimeout(
       ai.models.generateContent({
         model: VISION_MODEL,
         contents: {
@@ -595,10 +591,9 @@ Set "isForbidden": false, "statusCode": 200, and return a deeply detailed scient
           },
         },
       }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini vision timeout')), 4500)
-      ),
-    ]);
+      20000,
+      'Gemini vision'
+    );
 
     const parsed = JSON.parse(response.text || '{}');
     return res.json(parsed);
@@ -630,8 +625,14 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Thank you for operating the Chroma AI information website.\nChroma AI is created by: Hiren. Chroma AI is brought onto the Internet by: Rachit.\nThe creators of Chroma AI wish to keep their identities private.\nChroma AI backend operational on http://0.0.0.0:${PORT} or localhost:${PORT}`);
+    console.log(
+      `Thank you for operating the Chroma AI information website.\nChroma AI is created by: Hiren. Chroma AI is brought onto the Internet by: Rachit.\nThe creators of Chroma AI wish to keep their identities private.\nChroma AI backend operational on http://0.0.0.0:${PORT} or localhost:${PORT}`
+    );
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  void startServer();
+}
+
+export default app;
