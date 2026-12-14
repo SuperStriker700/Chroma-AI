@@ -1,12 +1,4 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
-
-# Run and deploy your AI Studio app
-
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/60007258-8ebc-4245-80d5-fe1296728901
+# How to use Chroma AI:  
 
 ## Run Locally
 
@@ -15,6 +7,7 @@ View your app in AI Studio: https://ai.studio/apps/60007258-8ebc-4245-80d5-fe129
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key (provided you have one)
+3. Run the app: If you have made any changes, I prefer to build the project again first with `npm run build` and then use `npm run preview` to start the app in a mode similar to what you would see if you were viewing it straight from the web.
+
+Thank you for viewing or downloading Chroma AI!
